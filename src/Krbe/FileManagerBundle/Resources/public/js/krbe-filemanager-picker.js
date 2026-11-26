@@ -193,25 +193,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Écouter les messages du file manager
     window.addEventListener('message', function(event) {
-        console.log('Message reçu:', event.data); // Debug log
-        
-        // Vérifier l'origine du message pour la sécurité
-        if (!event.origin) {
-            console.warn('Message sans origine reçu');
+        // Seule la fenêtre du file manager (même origine) peut choisir un fichier
+        if (event.origin !== window.location.origin) {
             return;
         }
 
         if (event.data && event.data.type === 'filemanager:select') {
-            console.log('Sélection de fichier détectée:', event.data); // Debug log
-            
             const modal = document.getElementById('filemanager-modal');
             if (modal) {
                 const targetInputId = modal.dataset.targetInput;
                 const input = document.getElementById(targetInputId);
                 
                 if (input) {
-                    console.log('Input trouvé:', input.id); // Debug log
-                    
                     // Utiliser le chemin public complet du fichier
                     input.value = event.data.publicPath;
                     
@@ -221,7 +214,12 @@ document.addEventListener("DOMContentLoaded", function () {
                         if (wrapper) {
                             const previewContainer = wrapper.querySelector(`.${defaultConfig.previewClass}`);
                             if (previewContainer) {
-                                previewContainer.innerHTML = `<img src="${event.data.publicPath}" alt="Preview" style="max-width: 100%; max-height: 100%; object-fit: contain;">`;
+                                // élément créé, pas innerHTML : le chemin reçu n'est jamais interprété comme du HTML
+                                const img = document.createElement('img');
+                                img.src = event.data.publicPath;
+                                img.alt = 'Preview';
+                                img.style.cssText = 'max-width: 100%; max-height: 100%; object-fit: contain;';
+                                previewContainer.replaceChildren(img);
                             }
                         }
                     }
